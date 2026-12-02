@@ -1,8 +1,20 @@
 #include <iostream>
+#include <string>
 #include <fstream>
-#include <stdlib.h>
 
 using namespace std;
+
+// Очистка экрана с учётом платформы
+
+void clearScreen() {
+#ifdef _WIN32
+	system("cls");
+#else
+	system("clear");
+#endif
+}
+
+// Освобождение памяти
 
 void CleanMatrix(long long** Matrix, int N) {
 	for (int i = 0; i < N; ++i)
@@ -12,7 +24,7 @@ void CleanMatrix(long long** Matrix, int N) {
 
 // --------------- РЕЖИМ 1 ---------------
 
-void print(long long** Matrix, int N, int k) {
+void print(long long**& Matrix, int N, int k) {
 	if (N == 0) cout << "Матрица " << char('A' + k) << " пустая";
 	else {
 		cout << "Содержимое матрицы " << char('A' + k) << ":\n";
@@ -27,8 +39,8 @@ void print(long long** Matrix, int N, int k) {
 	cout << endl;
 }
 
-void GetInfo(long long** A, int a, long long** B, int b, long long** C, int c) {
-	system("cls");
+void GetInfo(long long**& A, int& a, long long**& B, int& b, long long**& C, int& c) {
+	clearScreen();
 
 	print(A, a, 0);
 	print(B, b, 1);
@@ -40,18 +52,41 @@ void GetInfo(long long** A, int a, long long** B, int b, long long** C, int c) {
 
 // --------------- РЕЖИМ 2 ---------------
 
-long long** MakeMatrix(int N) {
+long long** MakeMatrix(int& N) {
 	long long** NewMatrix = new long long* [N];
 	for (int i = 0; i < N; ++i)
 		NewMatrix[i] = new long long[N]();
 	return NewMatrix;
 }
 
-void GetMatrix(long long** Matrix, int N) {
+bool NumIsCorrect(string& str) {
+	bool flag1 = true, flag2 = true;
+	for (const char& c : str) {
+		if (c == '-') {
+			if (flag1)
+				flag1 = false;
+			return false;
+		}
+		else if ((c > '0') && (c <= '9')) {
+			if (flag2)
+				flag2 = false;
+		}
+		else if (c == '0') {
+			if (flag2)
+				return false;
+		}
+		else
+			return false;
+		flag1 = false;
+	}
+	return true;
+}
+
+void GetMatrix(long long**& Matrix, int &N) {
 	CleanMatrix(Matrix, N);
-	
+
 	while (true) {
-		system("cls");
+		clearScreen();
 
 		cout << "Выберите режим ввода матрицы\n";
 		cout << "(1)  -  консольный ввод\n";
@@ -61,17 +96,25 @@ void GetMatrix(long long** Matrix, int N) {
 		cin >> str;
 
 		if (str == "1") {
-			cout << "\n------------------------------\n\n";
+			clearScreen();
 			cout << "Введите размерность: ";
-			cin >> N;
+			cin >> N; 
 
 			cout << "\nВведите содержимое\n";
 			Matrix = MakeMatrix(N);
-			for (int i = 0; i < N; ++i)
-				for (int j = 0; j < N; ++j)
-					cin >> Matrix[i][j];
+			bool flag = true;
+			for (int i = 0; i < N; ++i) {
+				for (int j = 0; j < N; ++j) {
+					string num;
+					cin >> num;
 
-			break;
+					if (NumIsCorrect(num))
+						Matrix[i][j] = stoll(num);
+				}
+			}
+			if (flag)
+				break;
+			clearScreen();
 		}
 		if (str == "2") {
 			ifstream fin;
@@ -82,15 +125,15 @@ void GetMatrix(long long** Matrix, int N) {
 	}
 }
 
-void test2() {
-    while (true) {
-		system("cls");
-		
+void test2(long long**& A, int &a, long long**& B, int &b, long long**& C, int &c) {
+	while (true) {
+		clearScreen();
+
 		cout << "Выберите матрицу, которую хотите изменить\n\n";
 		cout << "(A) - Матрица A\n";
 		cout << "(B) - Матрица B\n";
-		cout << "(C) - Матрица C\n";
-		
+		cout << "(C) - Матрица C\n\n";
+
 		string Matrix;
 		cin >> Matrix;
 
@@ -106,41 +149,63 @@ void test2() {
 			GetMatrix(C, c);
 			break;
 		}
-    }
+	}
 }
 
 // --------------- РЕЖИМ 3 ---------------
 
-void test3() {
-    return;
+void test3(long long**& A, int& a, long long**& B, int& b, long long**& C, int& c) {
+	return;
 }
 
 // --------------- РЕЖИМ 4 ---------------
 
-long long DET(long long** Matrix, int N, int I = 0, unsigned mask = 0) {
-	long long sum = 0, sign = 1;
-	for (int j = 0; j < N; ++j) {
-		if (mask & (1u << j)) continue;
-		sum += sign * Matrix[I][j] * DET(Matrix, N, I + 1, mask | (1u << j));
-		sign = -sign;
+/*
+long long detBareiss(long long** Matrix, int N) {
+
+	SUPER_LONG** arr == new SUPER_LONG * [N];
+	for (int i = 0; i < N; ++i) {
+		arr[i] = new SUPER_LONG[N];
+		for (int j = 0; j < N; ++j)
+			arr[i][j] = M[i][j];
 	}
-	return sum;
+
+	SUPER_LONG prev = 1;
+	int sign = 1;
+
+	for (int k = 0; k < N - 1; ++k) {
+		if (a[k][k] == 0) {                 // ищем ненулевой элемент в столбце
+			int s = -1;
+			for (int i = k + 1; i < N; ++i)
+				if (a[i][k] != 0) { s = i; break; }
+			if (s == -1) return 0;          // столбец нулевой, определитель 0
+			swap(a[k], a[s]);
+			sign = -sign;
+		}
+		for (int i = k + 1; i < N; ++i)
+			for (int j = k + 1; j < N; ++j)
+				a[i][j] = (a[i][j] * a[k][k] - a[i][k] * a[k][j]) / prev;
+		prev = a[k][k];
+	}
+
+	return static_cast<long long>(sign * a[N - 1][N - 1]);
 }
+*/
 
 long long det(long long** Matrix, int N) {
 	if (N == 0) {
 		cout << "ОШИБКА, матрица пустая";
-		return;
+		return -1;
 	}
 	if (N == 1)
 		return 1;
 
-	return DET(Matrix, N);
+	return det(Matrix, N);
 }
 
-void test4() {
-    while (true) {
-		system("cls");
+void test4(long long**& A, int& a, long long**& B, int& b, long long**& C, int& c) {
+	while (true) {
+		clearScreen();
 
 		string Matrix;
 		cin >> Matrix;
@@ -163,6 +228,35 @@ void test4() {
 	}
 }
 
+// --------------- РЕЖИМ 5 ---------------
+
+void test5(long long**& A, int& a, long long**&  B, int& b, long long**& C, int& c) {
+	if ((a == 0) || (b == 0) || (c == 0)) {
+		cout << "Ошибка, не все матрицы заполнены";
+
+		cout << "\n\nНажмите Enter для продолжения";
+		cin.get(); cin.get();
+		return;
+	}
+
+	int N = a;
+	if (N > b) N = b;
+	if (N > c) N = c;
+
+	cout << "\nРезультат: ";
+	for (int i = 0; i < c; ++i) {
+		bool flag = true;
+		
+		for (int j = 0; j < N; ++j)
+			if (C[i][j] <= (A[i][j] + B[i][j])) {flag = false; break;}
+		
+		if (flag)
+			cout << i << " ";
+	}
+	cout << "\n\nНажмите Enter для продолжения";
+	cin.get(); cin.get();
+}
+
 // ---------------------------------------------
 
 int main() {
@@ -177,7 +271,8 @@ int main() {
 		cout << "(1)  -  Посмотреть содержимое матриц\n";
 		cout << "(2)  -  Перезаписать содержимое матрицы\n";
 		cout << "(3)  -  Записать содержимое матриц в файл\n";
-		cout << "(4)  -  Найти определитель матрицы\n";
+		cout << "(4)  -  Найти определитель матрицы !!!Определитель должен помещаться в long long!!!\n";
+		cout << "(5)  -  Вывести номера всех строк матрицы С, в которых все элементы превышают \nсумму соответствующих элементов матриц А и В\n";
 		cout << "(0)  -  Остановить работу программы\n\n";
 
 		string str;
@@ -185,19 +280,22 @@ int main() {
 
 		if (str == "1")
 			GetInfo(A, a, B, b, C, c);
-		
+
 		if (str == "2")
-		    test2();
-		
+			test2(A, a, B, b, C, c);
+
 		if (str == "3")
-		    test3();
-		
-		if (str == "4") 
-		    test4();
-		
+			test3(A, a, B, b, C, c);
+
+		if (str == "4")
+			test4(A, a, B, b, C, c);
+
+		if (str == "5")
+			test4(A, a, B, b, C, c);
+
 		if (str == "0") break;
 
-		system("cls");
+		clearScreen();
 	}
 
 	CleanMatrix(A, a);
